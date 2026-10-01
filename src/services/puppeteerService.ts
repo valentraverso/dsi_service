@@ -55,33 +55,43 @@ export class PuppeteerService {
             input: { orderId, mlOrderId: ventaData.mlOrderId, cliente: ventaData.cliente, items: ventaData.items, montoTotal: ventaData.montoTotal }
         });
 
-        const dsiUser = process.env.DSI_USER || '';
-        const dsiPass = process.env.DSI_PASS || '';
-
-        if (!dsiUser || !dsiPass) {
-            const msg = 'Faltan DSI_USER y/o DSI_PASS en el .env del dsi_service';
-            console.error('[DSI Service]', msg);
-            return { status: false, msg };
-        }
-
-        const browser: Browser = await puppeteer.launch({
-            headless: 'shell' as any,
-            // Usar el Chromium embebido de Puppeteer — sin perfil de usuario, sin extensiones,
-            // sin restricciones de Safe Browsing que bloqueen URLs con session tokens ASP.NET (S(...)).
-            // (Chrome del sistema bloqueaba estas URLs vía ERR_BLOCKED_BY_CLIENT)
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-dev-shm-usage',
-                '--no-first-run',
-                '--no-zygote',
-                '--disable-gpu',
-                '--disable-web-security',
-                '--disable-features=IsolateOrigins,site-per-process,SafeBrowsing'
-            ],
-        });
+        let browser: Browser | null = null;
 
         try {
+            const dsiUser = process.env.DSI_USER || '';
+            const dsiPass = process.env.DSI_PASS || '';
+
+            if (!dsiUser || !dsiPass) {
+                const msg = 'Faltan DSI_USER y/o DSI_PASS en el .env del dsi_service';
+                console.error('[DSI Service]', msg);
+                NotificationService.notifyBackend({
+                    processName: "DSI_PROCESAMIENTO_PUPPETEER",
+                    category: "DSI",
+                    status: "failed",
+                    input: { orderId, mlOrderId: ventaData.mlOrderId, cliente: ventaData.cliente, items: ventaData.items, montoTotal: ventaData.montoTotal },
+                    error: msg,
+                    durationMs: Date.now() - startTime
+                });
+                return { status: false, msg };
+            }
+
+            browser = await puppeteer.launch({
+                headless: 'shell' as any,
+                // Usar el Chromium embebido de Puppeteer — sin perfil de usuario, sin extensiones,
+                // sin restricciones de Safe Browsing que bloqueen URLs con session tokens ASP.NET (S(...)).
+                // (Chrome del sistema bloqueaba estas URLs vía ERR_BLOCKED_BY_CLIENT)
+                args: [
+                    '--no-sandbox',
+                    '--disable-setuid-sandbox',
+                    '--disable-dev-shm-usage',
+                    '--no-first-run',
+                    '--no-zygote',
+                    '--disable-gpu',
+                    '--disable-web-security',
+                    '--disable-features=IsolateOrigins,site-per-process,SafeBrowsing'
+                ],
+            });
+
             const page: Page = await browser.newPage();
             page.setDefaultTimeout(30000);
 
@@ -704,8 +714,14 @@ export class PuppeteerService {
 
             return { status: false, msg: errorMsg };
         } finally {
-            await browser.close();
-            console.log('[DSI Service] Navegador cerrado.');
+            if (browser) {
+                try {
+                    await browser.close();
+                } catch (closeErr) {
+                    console.error('[DSI Service] Error cerrando browser:', closeErr);
+                }
+                console.log('[DSI Service] Navegador cerrado.');
+            }
         }
     }
 

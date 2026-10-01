@@ -19,31 +19,40 @@ export class NotificationService {
         error?: string;
         durationMs?: number;
     }): Promise<void> {
-        try {
-            const endpoint = `${this.backendUrl.replace(/\/$/, '')}/api/v1/notifications/ingest`;
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 5000);
+        const endpoint = `${this.backendUrl.replace(/\/$/, '')}/api/v1/notifications/ingest`;
+        const maxAttempts = 3;
 
-            const res = await fetch(endpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-API-Key': this.apiKey
-                },
-                body: JSON.stringify(payload),
-                signal: controller.signal
-            });
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-            clearTimeout(timeoutId);
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': this.apiKey
+                    },
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
 
-            if (res.ok) {
-                console.log(`[NotificationService] Notificación enviada al backend: ${payload.processName} -> ${payload.status}`);
-            } else {
-                const text = await res.text();
-                console.error(`[NotificationService] Respuesta no exitosa del backend (${res.status}): ${text}`);
+                clearTimeout(timeoutId);
+
+                if (res.ok) {
+                    console.log(`[NotificationService] Notificación enviada al backend: ${payload.processName} -> ${payload.status}`);
+                    return;
+                } else {
+                    const text = await res.text();
+                    console.error(`[NotificationService] Intento ${attempt}/${maxAttempts} no exitoso (${res.status}): ${text}`);
+                }
+            } catch (err: any) {
+                console.error(`[NotificationService] Intento ${attempt}/${maxAttempts} falló:`, err.message || String(err));
             }
-        } catch (err: any) {
-            console.error('[NotificationService] Error notificando al backend:', err.message || String(err));
+
+            if (attempt < maxAttempts) {
+                await new Promise(r => setTimeout(r, 1500 * attempt));
+            }
         }
     }
 }
