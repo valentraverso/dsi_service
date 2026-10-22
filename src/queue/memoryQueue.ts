@@ -25,6 +25,10 @@ class MemoryQueue {
             }
         }
 
+        // Delay de enfriamiento preventivo (1500ms) entre tareas sucesivas
+        // para dar tiempo al kernel de Linux a recolectar descriptores, PIDs e hilos de Chromium
+        await new Promise(resolve => setTimeout(resolve, 1500));
+
         this.isProcessing = false;
         // Continue processing if there are more tasks
         this.processNext();

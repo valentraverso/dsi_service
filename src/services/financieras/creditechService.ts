@@ -248,7 +248,19 @@ export class CreditechService {
             console.error(`[dsi_service] [Creditech] Error en Puppeteer: ${error.message}`);
             return { approved: false, msg: "Error en la conexión con Creditech." };
         } finally {
-            if (browser) await browser.close();
+            if (browser) {
+                try {
+                    await browser.close();
+                } catch (closeErr) {
+                    console.error('[dsi_service] [Creditech] Error cerrando browser:', closeErr);
+                }
+                try {
+                    const proc = browser.process();
+                    if (proc && !proc.killed) {
+                        proc.kill('SIGKILL');
+                    }
+                } catch {}
+            }
         }
     }
 
@@ -475,7 +487,19 @@ export class CreditechService {
             console.error(`[dsi_service] [Creditech Legacy] ❌ Error en consultarCredito: ${error.message}`);
             return { approved: false, msg: `Error en la conexión con Creditech Legacy: ${error.message}` };
         } finally {
-            if (browser) await browser.close();
+            if (browser) {
+                try {
+                    await browser.close();
+                } catch (closeErr) {
+                    console.error('[dsi_service] [Creditech Legacy] Error cerrando browser:', closeErr);
+                }
+                try {
+                    const proc = browser.process();
+                    if (proc && !proc.killed) {
+                        proc.kill('SIGKILL');
+                    }
+                } catch {}
+            }
         }
     }
 }

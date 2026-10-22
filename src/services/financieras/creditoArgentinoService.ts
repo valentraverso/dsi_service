@@ -156,7 +156,19 @@ export class CreditoArgentinoService {
             console.error(`[dsi_service] [Crédito Argentino] Error en Puppeteer: ${error.message}`);
             return { approved: false, msg: "Error en la conexión con Crédito Argentino." };
         } finally {
-            if (browser) await browser.close();
+            if (browser) {
+                try {
+                    await browser.close();
+                } catch (closeErr) {
+                    console.error('[dsi_service] [Crédito Argentino] Error cerrando browser:', closeErr);
+                }
+                try {
+                    const proc = browser.process();
+                    if (proc && !proc.killed) {
+                        proc.kill('SIGKILL');
+                    }
+                } catch {}
+            }
         }
     }
 }

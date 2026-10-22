@@ -85,7 +85,6 @@ export class PuppeteerService {
                     '--disable-setuid-sandbox',
                     '--disable-dev-shm-usage',
                     '--no-first-run',
-                    '--no-zygote',
                     '--disable-gpu',
                     '--disable-web-security',
                     '--disable-features=IsolateOrigins,site-per-process,SafeBrowsing'
@@ -460,7 +459,7 @@ export class PuppeteerService {
                     lastAlertMessage = null; // reset
                     const lowerMsg = msg.toLowerCase();
                     if (lowerMsg.includes('stock') || lowerMsg.includes('insuficiente') || lowerMsg.includes('saldo') || lowerMsg.includes('cantidad') || lowerMsg.includes('no hay') || lowerMsg.includes('disponible')) {
-                        throw new Error(`no hay stock en DSI: ${msg}`);
+                        throw new Error(`No hay stock en DSI: ${msg}`);
                     }
                     throw new Error(`Error en DSI: ${msg}`);
                 }
@@ -720,6 +719,14 @@ export class PuppeteerService {
                 } catch (closeErr) {
                     console.error('[DSI Service] Error cerrando browser:', closeErr);
                 }
+                try {
+                    const proc = browser.process();
+                    if (proc && !proc.killed) {
+                        proc.kill('SIGKILL');
+                    }
+                } catch (killErr) {
+                    // Ignorar si el proceso ya cerró
+                }
                 console.log('[DSI Service] Navegador cerrado.');
             }
         }
@@ -736,7 +743,6 @@ export class PuppeteerService {
                 '--disable-setuid-sandbox',
                 '--disable-dev-shm-usage',
                 '--no-first-run',
-                '--no-zygote',
                 '--disable-gpu',
                 '--disable-web-security',
                 '--disable-features=IsolateOrigins,site-per-process,SafeBrowsing'
@@ -798,7 +804,17 @@ export class PuppeteerService {
             console.error('[DSI Service] Error en getPaymentMethods:', error.message);
             throw new Error(`[getPaymentMethods] Error en URL (${currentUrl}): ${error.message}`);
         } finally {
-            await browser.close();
+            try {
+                await browser.close();
+            } catch (err) {
+                console.error('[DSI Service] Error cerrando browser en getPaymentMethods:', err);
+            }
+            try {
+                const proc = browser.process();
+                if (proc && !proc.killed) {
+                    proc.kill('SIGKILL');
+                }
+            } catch { }
         }
     }
 

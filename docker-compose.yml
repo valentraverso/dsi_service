@@ -2,6 +2,8 @@ services:
   dsi_service:
     build: .
     container_name: dsi_service
+    init: true
+    pids_limit: 4096
     ports:
       - "${PORT:-4003}:${PORT:-4003}"
     env_file:

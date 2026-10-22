@@ -43,6 +43,8 @@ jobs:
             # 3. Correr el nuevo contenedor de forma nativa sin depender de docker-compose
             docker run -d \
               --name dsi_service \
+              --init \
+              --pids-limit 4096 \
               -p 4003:4003 \
               --restart unless-stopped \
               --shm-size=1g \

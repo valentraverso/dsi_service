@@ -134,7 +134,19 @@ export class CreditoDirectoService {
             console.error(`[dsi_service] [Directo] ❌ Error en consultarCredito: ${error.message}`);
             return { success: false, msg: error.message };
         } finally {
-            if (browser) await browser.close();
+            if (browser) {
+                try {
+                    await browser.close();
+                } catch (closeErr) {
+                    console.error('[dsi_service] [Directo] Error cerrando browser:', closeErr);
+                }
+                try {
+                    const proc = browser.process();
+                    if (proc && !proc.killed) {
+                        proc.kill('SIGKILL');
+                    }
+                } catch {}
+            }
         }
     }
 }
